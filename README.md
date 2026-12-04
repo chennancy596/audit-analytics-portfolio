@@ -61,6 +61,20 @@ The raw inner join added CNY 4,293.28 through duplicate matches and omitted CNY 
 
 [Read the computer-assisted auditing case study](computer-assisted-audit.md)
 
+## Run the code examples
+
+The examples use small, invented datasets to demonstrate the checks. They run from the repository root and require no coursework data.
+
+| Example | What it demonstrates |
+| --- | --- |
+| [Payment review in Python](examples/payment_review.py) | Deduplicate findings by payment ID, compare review coverage with a value cutoff, and preserve CSV headers for empty output. |
+| [Order reconciliation in SQLite](examples/order_reconciliation.sql) | Quantify duplicate and omitted amounts separately and reconcile them to the raw inner-join total. |
+
+```sh
+python3 examples/payment_review.py
+sqlite3 -header -column :memory: < examples/order_reconciliation.sql
+```
+
 ## Scope of the findings
 
 Review results identify records or controls that warrant follow-up. Confirming a loss, an incorrect beneficiary, or a control failure requires corroborating records such as bank transaction identifiers, settlement histories, or recovery logs.

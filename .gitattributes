@@ -1,0 +1,2 @@
+# Count the executable SQLite example as SQL in GitHub Linguist.
+examples/order_reconciliation.sql linguist-language=SQL linguist-detectable
