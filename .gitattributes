@@ -1,3 +1,3 @@
-# Treat the runnable audit examples as source files in GitHub Linguist.
-examples/payment_review.py -linguist-documentation
-examples/order_reconciliation.sql -linguist-documentation linguist-language=SQL linguist-detectable
+# Classify executable examples as source code in GitHub Linguist.
+examples/*.py -linguist-documentation linguist-detectable=true
+examples/*.sql -linguist-documentation linguist-language=SQL linguist-detectable=true

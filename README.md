@@ -1,80 +1,53 @@
 # Audit Analytics Portfolio
 
-Two coursework case studies in payment screening, SQL reconciliation, and control testing. The analyses use simulated records and report monetary amounts in Chinese yuan (CNY).
+Two coursework case studies on procurement, financial reconciliation, and control testing. The analyses use simulated records. Monetary amounts are in Chinese yuan (CNY).
 
-| Case study | Analysis | Key result |
+| Case study | Period | Key finding |
 | --- | --- | --- |
-| [Procurement and Payment Analytics](python-audit.md) | Payment data validation, reconciliation, and rule testing in Python | A CNY 50,000 threshold captured **1 of 19** payments identified by order reconciliation or transaction screening. |
-| [Computer-Assisted Auditing](computer-assisted-audit.md) | Order joins, payment-status reconciliation, and information systems control checks | Duplicate and omitted order lines accounted for **CNY 7,981.49** in absolute error. The net difference was **CNY 605.07**. |
+| [Procurement and Payment Analytics](python-audit.md) | Q1 2026 | An amount cutoff of CNY 50,000 captured just 1 of 19 payments identified by direct transaction checks. |
+| [Computer-Assisted Auditing](computer-assisted-audit.md) | 2025, with January 2026 follow-up | Duplicate and omitted order lines produced CNY 7,981.49 in absolute differences, while the net change was only CNY 605.07. |
 
-## Analysis workflow
+## Procurement and payment analytics
 
-```mermaid
-flowchart LR
-    A["Validate source rows<br/>Check IDs and reporting dates"] --> B["Reconcile records<br/>Aggregate at the right grain"]
-    B --> C["Apply review rules<br/>Record exceptions and their population"]
-    C --> D["Test alternative assumptions<br/>Re-run cases and compare results"]
-    D --> E["Trace exceptions<br/>Specify evidence required"]
-```
+I validated the payment export, reconciled orders to receipts and invoices, then combined order, transaction, and supplier findings by payment ID. The review covered **74 of 94 posted payments** and **CNY 875,100 in positive disbursements**. After a CNY 200 refund, the net amount in scope was **CNY 874,900**.
 
-## 1. Procurement and Payment Analytics
+| How payments entered the review | Added payments | Added positive disbursements |
+| --- | ---: | ---: |
+| Direct order and transaction checks | 19 | CNY 392,800 |
+| Additional supplier checks excluding S01 concentration | 27 | CNY 231,100 |
+| S01 concentration | 28 | CNY 251,200 |
+| **Deduplicated total** | **74** | **CNY 875,100** |
 
-### How the review population was built
+![Two 100 percent bars show how direct checks and supplier reviews expanded coverage across 94 posted payments and CNY 1,017,200 in positive disbursements.](payment-review-scope.png)
 
-1. **Validate the payment export.** Of 103 rows, 95 were usable, six were quarantined, and two were repeated export rows. The usable records included 94 posted payments and one cancellation.
-2. **Reconcile before screening.** Aggregate order, receipt, invoice, and payment details at their appropriate grain. Keep currency calculations in integer cents.
-3. **Count each payment once.** Order reconciliation and transaction screening identified 19 payments, and supplier-level checks added 55. Positive disbursements across the combined review population totaled CNY 875,100.
+The payment denominator includes the refund. The amount denominator includes positive disbursements only. Supplier-level checks can widen the review to payments that reconcile at the transaction level.
 
-![Stacked bars showing 19 direct findings, 55 additional supplier findings, and 20 other posted payments, with corresponding positive disbursements](payment-review-scope.png)
+[Read the Python case study and evidence checks](python-audit.md)
 
-*Payment counts include one refund. The amount row measures positive disbursements. Each bar shows the share of its own total.*
+## Computer-assisted auditing
 
-### Tests that changed the interpretation
+I checked candidate keys before joining order headers and lines. The **301 source lines** consisted of 293 uniquely matched lines, three lines tied to a conflicting order key, and five lines without a corresponding order header. A raw inner join duplicated those three lines and dropped the five unmatched lines, yielding 299 rows.
 
-| Test | Observed result | Implication |
-| --- | --- | --- |
-| Review payments at or above CNY 50,000 | The cutoff covered 1 of the 19 direct findings. | Keep separate tests for possible duplicates and payee discrepancies at lower values. |
-| Compare employee linkage with a control group | Two suppliers each had four payments processed by the same employee, who processed 90 of 93 positive payments overall. | A common processor has limited discriminatory value. A shared telephone number warrants separate follow-up. |
-| Re-run the approval export with zero exceptions | A headerless export raised `EmptyDataError`. A fixed column schema returned zero rows for the test and preserved two baseline rows. | Define the output columns explicitly, including when the result is empty. |
+![Waterfall chart showing CNY 3,688.21 of omissions, CNY 4,293.28 of duplicate matches, and a net increase of CNY 605.07.](order-join-reconciliation.png)
 
-[Read the procurement and payment case study](python-audit.md)
+For year-end payables, **30 of 35 invoices labeled unpaid** had an equal-amount, same-ID payment recorded in 2025. That finding calls for settlement-history and status-date checks. For access controls, only three of 12 off-hours successful sensitive operations had a candidate grant dated earlier in the same system. The relevant role-to-operation permissions still need confirmation.
 
-## 2. Computer-Assisted Auditing
+[Read the six-module case study and control results](computer-assisted-audit.md)
 
-### Why the join was reconciled by match type
+## Run the examples
 
-The raw inner join added CNY 4,293.28 through duplicate matches and omitted CNY 3,688.21 from lines without a matching order header. The errors largely offset. Keeping one duplicate header would also assign the same amount to different customers depending on which row was kept. The review reconciled both amounts and row counts across unique matches, duplicate keys, and missing headers.
-
-![Diverging bar chart showing CNY 4,293.28 added by duplicate matches, CNY 3,688.21 omitted by missing headers, and a net overstatement of CNY 605.07](order-join-reconciliation.png)
-
-### Why status fields were checked independently
-
-| Check | Result | Evidence needed |
-| --- | --- | --- |
-| Invoice status during the reporting year | 30 of 35 invoices labeled “unpaid” matched a same-amount payment under the same payable identifier during the year. | Settlement history and the status effective date. |
-| Backup execution and restoration | 39 of 60 jobs ran successfully, and 19 showed both success and recovery verification. Ten failed jobs carried a recovery verification flag. | Recovery test records tied to the same job identifier. |
-| Incident closure | Checking only the resolution or review field would each miss one case. Checking both identified 21 of 38 incidents as not fully closed. | Resolution and review records for the same incident. |
-
-![Control exception rates showing counts and denominators for change management, incident closure, and backups](control-exception-rates.png)
-
-*Each control uses its own review population. Production change gaps include missing approval or testing.*
-
-[Read the computer-assisted auditing case study](computer-assisted-audit.md)
-
-## Run the code examples
-
-The examples use small, invented datasets to demonstrate the checks. They run from the repository root and require no coursework data.
+The standalone examples use small invented fixtures. They demonstrate the methods described above; the published coursework results come from the separate simulated cases.
 
 | Example | What it demonstrates |
 | --- | --- |
-| [Payment review in Python](examples/payment_review.py) | Deduplicate findings by payment ID, compare review coverage with a value cutoff, and preserve CSV headers for empty output. |
-| [Order reconciliation in SQLite](examples/order_reconciliation.sql) | Quantify duplicate and omitted amounts separately and reconcile them to the raw inner-join total. |
+| [Payment review](examples/payment_review.py) | Deduplicate reviews by payment ID, compare a value cutoff, and preserve CSV headers when no rows match. |
+| [Cutoff and prior approval](examples/cutoff_checks.py) | Distinguish known out-of-period records from unknown references, value receipts at the order unit price, and give strictly prior approval precedence over same-time records. |
+| [Order reconciliation](examples/order_reconciliation.sql) | Separate duplicate and omitted matches and reconcile the resulting change to the raw join. |
 
 ```sh
 python3 examples/payment_review.py
+python3 examples/cutoff_checks.py
 sqlite3 -header -column :memory: < examples/order_reconciliation.sql
 ```
 
-## Scope of the findings
-
-Review results identify records or controls that warrant follow-up. Confirming a loss, an incorrect beneficiary, or a control failure requires corroborating records such as bank transaction identifiers, settlement histories, or recovery logs.
+A review flag identifies an item for follow-up. Confirming a loss, beneficiary discrepancy, or control failure requires corroborating records.
