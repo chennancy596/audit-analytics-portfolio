@@ -1,77 +1,137 @@
-# Audit Analytics Portfolio
+# Audit analytics portfolio
 
-**Two case studies in tracing exceptions back to source records.**
+**Which payments deserve a closer look, and when can a reconciliation be trusted?**
 
-A CNY 50,000 payment screen caught **1 of 19** payments identified by direct audit checks. In a separate order ledger, a **CNY 605.07** net difference concealed **CNY 7,981.49** in duplicated and omitted line amounts. In both cases, the initial screen told only part of the story. Checking transaction keys, business dates, and the evidence behind each flag changed what went into the review.
+In a procurement review, a CNY 50,000 threshold would have missed **18 of 19 payments** flagged by direct checks. In a separate order ledger, a join changed the total by only **CNY 605.07** while duplicating or omitting **CNY 7,981.49** of detail. Both findings changed how I selected records for follow-up.
 
-[Procurement and payments](#procurement-and-payment-analytics) · [Financial and systems controls](#computer-assisted-auditing) · [Run the examples](#run-the-examples)
+[Payment selection](#payment-selection) · [Order reconciliation](#order-reconciliation) · [Invoice follow-up](#invoice-follow-up) · [Access controls](#access-controls) · [Run the examples](#run-the-examples)
 
-## Procurement and payment analytics
+These two coursework studies use separate simulated datasets. Amounts are in Chinese yuan (CNY). The figures describe review coverage and reconciliation differences. The available evidence does not establish a loss.
 
-*Q1 2026 · Python and pandas · Simulated orders, receipts, invoices, payments, approvals, and supplier records*
+## Payment selection
 
-### Build a payment population that reconciles
+*Procurement and payment analytics · January–March 2026 · Python and pandas*
 
-The starting export contained **103 rows**. I separated two exact export duplicates and held six rows for review, leaving 95 usable rows. Excluding one cancellation gave **94 posted payments**, including one refund. For the order-level check, receipts, invoices, and payments were aggregated separately before joining. Receipt and invoice dates determined which amounts counted in the quarter. The full set of source order keys remained available so that a known out-of-period reference could still be traced.
+### What did the amount threshold miss?
 
-### See what a payment threshold misses
+I started with 103 exported rows, removed two exact copies, and set aside six rows with unresolved data issues. One cancellation among the remaining 95 left **94 posted payments**. The 93 positive disbursements totaled CNY 1,017,200. A CNY 200 refund brought net payments to CNY 1,017,000.
 
-The CNY 50,000 comparison was applied to 19 payments with direct order or transaction findings. Supplier checks broadened the selection to **46 payments**, and the S01 concentration finding brought it to **74**. That last step added **28 payments and CNY 251,200** in positive disbursements. Supplier concentration is a reason to broaden review coverage and warrants a separate check on supplier selection and spending patterns.
+Of the 19 payments flagged by direct order or transaction checks, only **PAY0020** reached CNY 50,000. Its CNY 120,000 amount exceeded the statistical upper fence, but the approval was dated 7 March, four days before payment. The approval amount was absent from the export. I would check the signed limit before concluding that the approval covered the payment.
 
-![Two stacked bars show the additions to payment count and value from direct checks, other supplier checks, and S01 concentration.](payment-review-scope.png)
+On 23 February, handler E02 processed three payments to S05 for packaging materials. Each was within 10% of the CNY 50,000 threshold.
 
-*The review covered 74 of 94 posted payments (78.7%). Positive disbursements in scope were CNY 875,100 of CNY 1,017,200 (86.03%). After the CNY 200 refund, the amount in scope was CNY 874,900 net. These are measures of review coverage. Loss remains unconfirmed.*
+| Payment | Order | Amount (CNY) | Below threshold by (CNY) |
+| --- | --- | ---: | ---: |
+| PAY0030 | PO0030 | 48,000 | 2,000 |
+| PAY0031 | PO0031 | 49,000 | 1,000 |
+| PAY0032 | PO0032 | 49,500 | 500 |
+| **Total** | **3 orders** | **146,500** | — |
 
-### Follow one payment through the evidence
+The next step is to compare purchase requests, contracts and approval limits. Separate deliveries against one purchase and three independent purchases could produce the same pattern. When the category is missing, I hold the payment out of this grouping test and retain it in the amount screen.
 
-**PAY0030** was a CNY 48,000 payment. It exceeded the CNY 25,100 upper fence for the interquartile-range (IQR) screen and belonged to a CNY 146,500 group of near-threshold payments with the same supplier, handler, date, and category. Its supplier also appeared in the shared-contact review. The evidence register retains all three reasons for review. The payment contributes CNY 48,000 once to the total.
+### How much did supplier screening add?
 
-The next check would compare the underlying purchase request IDs and approval limits to establish whether the payments related to one purchase. Supplier master records and declarations of interest would provide separate evidence for the shared-contact finding.
+![Two bars break down the 94 posted payments and CNY 1,017,200 in positive disbursements by the first check that brought each payment into scope.](payment-review-scope.png)
+
+| Selection, in the order applied | New payment IDs | Cumulative IDs | Cumulative positive disbursements (CNY) |
+| --- | ---: | ---: | ---: |
+| Direct order and transaction checks | 19 | 19 | 392,800 |
+| Other supplier findings | 27 | 46 | 623,900 |
+| Supplier S01 concentration alone | 28 | **74** | **875,100** |
+
+Supplier findings covered 67 payments, of which 12 were already in the direct selection. Deduplicating by payment ID gives **19 + 67 − 12 = 74**. The corresponding amount is **392,800 + 793,600 − 311,300 = 875,100**. This covers 78.7% of posted records and 86.03% of positive disbursements. Including the refund gives CNY 874,900 net in scope.
+
+**Why separate concentration?** S01 accounted for 40.59% of positive disbursements, above the exercise threshold of 30%. Its concentration alone added CNY 251,200, including two payments on a fully reconciled order. I would review the supplier selection process separately from potential duplicate payments.
+
+### One payment, three reasons to investigate
+
+The source export records **PAY0030** on row 32. The CNY 48,000 payment exceeded the CNY 25,100 interquartile range (IQR) upper fence and met the possible splitting rule. These checks generated entries **F016** and **F025**. Entry **F029** linked the supplier to a shared-contact finding. I retained all three references and counted the payment once.
+
+![The transaction screen produced 13 rule hits on 10 payments. Three payments appeared in both the high-amount and possible-splitting groups.](figures/transaction-rule-intersections.png)
+
+*The chart covers transaction rules only. The 19-payment selection also includes order checks. Changing the IQR multiplier from 1 to 3 moved the upper fence from CNY 21,000 to CNY 37,400, with the same four high payments in this sample.*
 
 <details>
-<summary>See where the transaction rules overlapped</summary>
+<summary><strong>How I tested the cutoff and checked a balanced order</strong></summary>
 
-![Five transaction rules produced 13 hits across 10 distinct payments. Three payments met both the IQR and possible-splitting rules.](figures/transaction-rule-intersections.png)
+Order PO0001 had two receipts of 40 and 60 units at CNY 73 each. Payments of CNY 2,920 and CNY 4,380 agreed with the CNY 7,300 receipt value. Joining both sets of detail directly creates four rows and doubles both totals to CNY 14,600. The apparent difference is still zero.
 
-Thirteen rule hits corresponded to ten payments. The IQR screen and the possible-splitting rule overlapped on three payments. Adjusting the IQR multiplier from 1 to 3 moved the upper fence from CNY 21,000 to CNY 37,400. The four outliers remained the same in this sample.
+I aggregated each table by order before joining. To test the quarter boundary, I changed one date at a time on separate copies of the data.
+
+| Test on PO0001 | In-quarter receipt value (CNY) | In-quarter invoice amount (CNY) | What the test establishes |
+| --- | ---: | ---: | --- |
+| Original dates | 7,300 | 7,300 | Both totals agree with the source records. |
+| Second receipt moved to April | 2,920 | 7,300 | Only the first 40 units remain in scope. |
+| Invoice moved to April | 7,300 | 0 | The two payments still refer to a known invoice. |
+
+I used the full key list to check references and the period-filtered records to total amounts. Filtering both at the start would misclassify a known April invoice as missing.
 
 </details>
 
-[Read the Python methods and boundary checks](python-audit.md)
+[Read the procurement methods and boundary tests →](python-audit.md)
 
-## Computer-assisted auditing
+## Order reconciliation
 
-*2025 records, with January 2026 follow-up · Spreadsheet formulas, Python checks, and SQL in SQLite · Six simulated audit modules*
+*Computer-assisted auditing · 2025 records with follow-up through 31 January 2026 · Excel, Python and SQLite*
 
-### Reconcile the join before interpreting the total
+### Why a 299-row result needs more than a row count
 
-The order detail table had **301 lines**. A check of the header keys and references found 293 lines with one match, three lines tied to a duplicate header key, and five lines with no matching header. A raw inner join returned 299 rows. It duplicated the three ambiguous lines and omitted the five unmatched lines. Even a rule that kept the first header would still leave the customer assignment unresolved for the ambiguous order.
+The source contained 301 order lines worth CNY 449,546.60. A direct inner join produced 299 rows worth CNY 450,151.67. Checking how many headers matched each line explained both changes.
 
-![Waterfall chart showing CNY 3,688.21 in omitted lines, CNY 4,293.28 in duplicate matches, and a final net difference of CNY 605.07.](order-join-reconciliation.png)
+| Matching headers per source line | Source lines | Rows after join | Effect on value (CNY) |
+| --- | ---: | ---: | ---: |
+| Exactly one | 293 | 293 | 0.00 |
+| Two | 3 | 6 | +4,293.28 |
+| None | 5 | 0 | −3,688.21 |
+| **Total** | **301** | **299** | **+605.07** |
 
-*The source detail totaled CNY 449,546.60. The raw join totaled CNY 450,151.67. Reconciling the two effects separately exposed the full CNY 7,981.49 difference before netting.*
+![Duplicate matches added CNY 4,293.28 and missing headers removed CNY 3,688.21. The two effects offset each other.](order-join-reconciliation.png)
 
-### Separate a status label from payment evidence
+The net difference was just **7.6% of the absolute effects**. All three duplicated lines related to order O00082. Its two headers named different customers, C023 and C024, and carried different statuses, pending shipment and cancelled. Keeping the first header would resolve the row count while assigning a customer arbitrarily. I would inspect the order creation and cancellation history before attributing those sales.
 
-Of 35 invoices labeled unpaid, **30** matched equal-amount payments recorded under the same payable ID in 2025. Settlement history and the effective date of the status change would help explain the discrepancy. Five different invoices had no same-ID payment in 2025. By 31 January 2026, two matched in full, two had a remaining difference, and one still had no same-ID match in the available records.
+<details>
+<summary><strong>Another source check that changed the result • Regional sales rankings</strong></summary>
 
-![January timeline for the five unmatched year-end payables, showing two full matches, two remaining differences, and one still unmatched.](figures/payable-follow-up.png)
+Across 135 sales rows marked normal, reported sales totaled CNY 854,978.96. Recalculating from quantities, prices and discounts gave CNY 664,068.66. Deyang fell from second to third place. On row 37 alone, 19 units at CNY 38 with no discount gave CNY 722 against a reported CNY 49,980.
 
-### Check the grant date and the permission
+I would verify the original invoice and any price amendments before using the ranking. The 44 reversal rows show positive amounts in the export, so the normal-status subtotal cannot stand in for net sales.
 
-Among 12 successful off-hours sensitive operations, three had an earlier candidate grant in the same system, four had a later candidate, and five had no same-system candidate. A candidate grant identifies the role to investigate. To establish whether it covered the operation at the time, the review would need a role-to-operation permission map and evidence of when each grant became effective or was revoked.
+</details>
 
-[Explore all six modules and the control-test chart](computer-assisted-audit.md)
+## Invoice follow-up
+
+### Would an “unpaid” filter find the right invoices?
+
+I summed 2025 payments by payable ID and compared each total with the corresponding 2025 invoice. Each cell below counts invoices. Higher and lower refer to the payment total relative to the invoice amount.
+
+| Recorded status | Equal | Higher | Lower | No matching ID | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Paid | 30 | 2 | 3 | 2 | 37 |
+| Unpaid | **30** | 2 | 1 | **2** | 35 |
+| Partially paid | 29 | 3 | 3 | 1 | 36 |
+| **Total** | **89** | **7** | **7** | **5** | **108** |
+
+Filtering on “unpaid” would capture only **two of the five** invoices without a matching payment ID. It would also select 30 invoices with equal recorded payments. I would check when the status field was updated and whether each payment was applied to the correct invoice.
+
+![Follow-up of the five unmatched invoices through 31 January 2026. Two matched in full, two had differences and one still lacked a same-ID payment.](figures/payable-follow-up.png)
+
+The two remaining differences were CNY 2,555.64 and CNY 5,642.82. For **AP00089**, the payment file still had no matching ID. A second search found that **PAY00089**, entered against AP99999, matched only one invoice by supplier and amount, AP00089 for CNY 22,899. I kept the records separate pending the cheque stub and settlement detail. Automatically rematching them could conceal a posting error.
+
+## Access controls
+
+### Did the user have permission at the time?
+
+The warehouse test covered **12 successful sensitive operations outside working hours**. Three had an earlier approved role assignment in the same system, four had only a later assignment, and five had no same-system candidate. For example, the grant associated with log LG000010 came 95 days after the operation.
+
+A separate ERP test covered **25 successful sensitive operations across all hours**. Eleven involved four accounts with an administrator role (R05) on file. Seven operations preceded the recorded grant and four followed it. The other 14 require a check of applicable roles.
+
+**The approval trail changed the follow-up.** U035 approved six of seven R05 grants, including its own assignment RA0035. Both password resets by that account predated this grant. I would request prior role history, revocation dates and the permissions attached to each role, then check whether someone independently reviewed the self-approval.
+
+[Explore all six modules, including sales, journal entries and inventory →](computer-assisted-audit.md)
 
 ## Run the examples
 
-The examples use small invented fixtures. Each demonstrates one check from the case studies and runs independently of the course datasets.
-
-| Example | What to look for |
-| --- | --- |
-| [Payment review](examples/payment_review.py) | One total per payment ID and a readable CSV even when a screen returns zero rows. |
-| [Cutoff and prior approval](examples/cutoff_checks.py) | A known out-of-period key remains traceable. An earlier applicable approval takes precedence over a same-time record. |
-| [Order reconciliation](examples/order_reconciliation.sql) | The value of duplicated matches minus the value of omissions reconciles to the raw join difference. |
+These short examples use invented records and run independently of the course files. They reproduce individual checks. The figures above summarize the larger simulated studies.
 
 ```sh
 python3 examples/payment_review.py
@@ -79,4 +139,10 @@ python3 examples/cutoff_checks.py
 sqlite3 -header -column :memory: < examples/order_reconciliation.sql
 ```
 
-All amounts are in Chinese yuan (CNY). The published figures use aggregate results from the simulated coursework cases.
+| Example | Expected result on the included fixtures |
+| --- | --- |
+| [Payment review](examples/payment_review.py) | Three unique payments total 6,900,000 cents. The amount screen misses two. An empty CSV keeps its headers. |
+| [Cutoff and prior approval](examples/cutoff_checks.py) | One receipt contributes 39,000 cents. The script distinguishes three reasons for exclusion and checks approval timing, including a tied timestamp. |
+| [Order reconciliation](examples/order_reconciliation.sql) | Absolute effects total 1,325,000 cents and the net effect is 115,000 cents. The final check returns `reconciles = 1`. |
+
+The examples store amounts in integer cents. The classroom workbooks are not required to run these examples.
