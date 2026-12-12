@@ -17,11 +17,13 @@ Coursework case study on simulated 2025 records, with payable follow-up through 
 
 ![Waterfall chart with an omitted amount of CNY 3,688.21, duplicate amount of CNY 4,293.28, and net increase of CNY 605.07.](order-join-reconciliation.png)
 
-The raw inner join produced 299 rows and CNY 450,151.67, compared with 301 source lines and CNY 449,546.60. The absolute differences totaled CNY 7,981.49. Keeping an arbitrary duplicate header would also have assigned the same order lines to different customers. I separated uniquely matched, ambiguous, and missing-header lines before interpreting the result.
+The raw inner join produced 299 rows and CNY 450,151.67, compared with 301 source lines and CNY 449,546.60. The absolute differences totaled CNY 7,981.49. The two headers for O00082 named different customers. Choosing the first would assign all three lines to one customer without resolving which header was valid. I separated uniquely matched, ambiguous, and missing-header lines before interpreting the result.
 
 ## Follow up on year-end invoice status
 
-Thirty of the 35 invoices labeled unpaid matched an equal-amount payment with the same payable ID during 2025. The static label requires a check against settlement history and the effective date of the status change.
+Thirty of the 35 invoices labeled unpaid matched an equal-amount payment with the same payable ID during 2025. Only two of the five invoices without a year-end match were labeled unpaid. The other three carried paid or partially paid labels. I would check the settlement date, the payment reference and the status history before using this field to select a sample.
+
+One payment for CNY 22,899 referenced AP99999. Searching by supplier and amount found only AP00089, which still had no same-ID payment at the end of January. I kept both entries open pending the cheque stub and settlement detail.
 
 ![A common timeline follows five unmatched year-end payables to 31 January 2026. Two match in full, two have remaining differences, and one still has no same-ID payment.](figures/payable-follow-up.png)
 
@@ -29,8 +31,14 @@ Thirty of the 35 invoices labeled unpaid matched an equal-amount payment with th
 
 ![Seven information systems control checks, with the numerator and separate denominator shown for each.](control-exception-rates.png)
 
-Of 42 accounts, nine were both enabled and marked departed or had a departure date. The criterion flags records for review against HR and disablement logs. For the access review, candidate grants were matched by user and system, then checked for approval and timing. The candidate result still requires evidence of the role-to-operation permissions and the grant's effective status.
+I used three different populations to avoid treating an account status, a role assignment and an action as the same unit of evidence.
 
-The SQL example reproduces the order reconciliation in SQLite. The course software labels describe the assigned modules.
+- **Accounts.** Of 42 accounts, 29 were enabled. Eight enabled accounts were marked as belonging to former employees. Another was marked active despite a departure date. These nine cases require a check against personnel records and account deactivation logs.
+- **Warehouse actions.** Of 12 successful sensitive actions outside working hours, three had an earlier approved role in the same system. Four had only a later candidate and five had no matching grant. The role history and permission map are needed to determine what each user could do at the time.
+- **ERP actions.** Of 25 successful sensitive actions across all hours, 11 involved accounts with an administrator grant on file. Seven actions predated that grant. Separately, one account approved six of the seven administrator grants, including its own. I would check prior assignments, revocations and independent review of that approval.
 
-[Run the standalone SQL example](examples/order_reconciliation.sql) · [Back to the portfolio](README.md)
+## Reproduce the join check
+
+From the repository root, run `python3 examples/run_checks.py`. The [SQLite example](examples/order_reconciliation.sql) uses three invented order lines. The [runner](examples/run_checks.py) checks the source total, joined total, duplicated and omitted amounts, absolute and net differences, and the final reconciliation. The database exists only during the run.
+
+[See the expected example results](README.md#run-the-examples) · [Back to the portfolio](README.md)
