@@ -131,7 +131,18 @@ A separate ERP test covered **25 successful sensitive operations across all hour
 
 ## Run the examples
 
-These short examples use invented records and run independently of the course files. They reproduce individual checks. The figures above summarize the larger simulated studies.
+From the repository root, run all three examples with Python 3 and its standard library. The [runner](examples/run_checks.py) executes the SQL in an in-memory SQLite database. No package installation or classroom files are needed.
+
+```sh
+python3 examples/run_checks.py
+```
+
+A successful run ends with `All 3 public examples passed.` The examples use small invented datasets so readers can check the arithmetic by hand. The [full coursework verification](python-audit.md#verification-on-the-course-data) used the larger simulated ledger and included 30 additional tests.
+
+<details>
+<summary>Run the examples separately and compare the results</summary>
+
+For the standalone SQL command, install the SQLite command-line tool or use the Python runner above.
 
 ```sh
 python3 examples/payment_review.py
@@ -145,4 +156,6 @@ sqlite3 -header -column :memory: < examples/order_reconciliation.sql
 | [Cutoff and prior approval](examples/cutoff_checks.py) | One receipt contributes 39,000 cents. The script distinguishes three reasons for exclusion and checks approval timing, including a tied timestamp. |
 | [Order reconciliation](examples/order_reconciliation.sql) | Absolute effects total 1,325,000 cents and the net effect is 115,000 cents. The final check returns `reconciles = 1`. |
 
-The examples store amounts in integer cents. The classroom workbooks are not required to run these examples.
+The examples store amounts in integer cents. For example, the SQL fixture has CNY 13,250 in absolute differences and a CNY 1,150 net difference.
+
+</details>
