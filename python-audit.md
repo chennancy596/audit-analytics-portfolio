@@ -26,6 +26,23 @@ The IQR upper fence was CNY 25,100 at the baseline multiplier of 1.5. Multiplier
 - **Amount parsing.** The reference parser interpreted the malformed amount `1,23.00` as CNY 123. The stricter validation rejected it before conversion. The standard result and the validation scenario were checked separately.
 - **Approval timing.** When an earlier applicable approval and a same-time record coexist, the earlier approval determines the status. A same-time record alone requires the source log to establish sequence.
 
+## Verification on the course data
+
+I ran all six exercises from a fresh copy of the teaching materials, then tested boundary cases on disposable copies. The nine classroom checks passed. The additional 30 tests below compare expected and observed results, including cases where a rule should stay silent.
+
+| Test group | Passed | Example and expected behavior |
+| --- | ---: | --- |
+| Cleaning and order reconciliation | 7/7 | A payment one cent above the order stays within tolerance. Two cents above triggers review. Reversing conflicting rows leaves both quarantined. |
+| Amounts and categories | 8/8 | CNY 25,100.00 stays on the fence. CNY 25,100.01 crosses it. Two payments with missing categories stay in the outlier check and drop out of the same-category grouping. |
+| Approvals and working hours | 6/6 | An approval at the payment timestamp requires a sequence check. An approval one second later fails the prior-approval test. The empty approval export retains its headers. |
+| Reporting dates and references | 8/8 | Moving an invoice into April removes its value from Q1. Both payments keep a traceable invoice reference. A supplier mismatch still takes priority over the date flag. |
+| Supplier concentration | 1/1 | With no positive disbursements, the share is undefined and the concentration screen returns no flags. |
+| **Total** | **30/30** | **The original inputs remained unchanged.** |
+
+The final run also reconciled the payment selection at each step. Direct checks identified **19** payments. Other supplier findings brought the count to **46**, and adding S01 concentration brought it to **74**. The final set contained **CNY 875,100** in positive disbursements. Checking both the count and the amount at each step helps identify where the review population changes.
+
+The full procedure relies on the classroom package. To try the underlying checks on small public examples, run [all three examples](README.md#run-the-examples) with the Python standard library.
+
 ## Scope, evidence, and next checks
 
 ![Two bars show counts and positive amounts added by direct checks, other supplier checks, and the S01 concentration finding.](payment-review-scope.png)
